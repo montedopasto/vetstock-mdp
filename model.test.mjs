@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {csv,preview,compare,stock} from './model.mjs';
+const header='ID;Tipo;Medicamento;Lote;Local;Quantidade;Data;Validade;Fatura\n';
+const e='1;Entrada;Exemplo;X01;Exploração de exemplo B;12;05/01/2026;2027-01-05;F01\n';
+const s='2;Saída;Exemplo;X01;Exploração de exemplo B;3;06/01/2026;2027-01-05;\n';
+test('converte datas e calcula saldo de 9',()=>{const p=preview(csv(header+e+s));assert.equal(p.issues.length,0);assert.equal(stock(p.accepted)[0].qty,9)});
+test('repetição é idempotente; alteração do mesmo ID não passa',()=>{const p=preview(csv(header+e));assert.equal(preview(csv(header+e),p.accepted).duplicates,1);assert.match(preview(csv(header+e.replace(';12;',';13;')),p.accepted).issues[0].error,/mesmo ID/)});
+test('log antigo sem lote, local, ID e validade é bloqueado',()=>{const p=preview(csv('Nome;Tipo de Registo;Quantidade;Data;Factura\nExemplo;Entrada;7;2026-01-05;F01\n'));assert.equal(p.accepted.length,0);assert.equal(p.issues.length,1)});
+test('não importa saldo negativo ou datas impossíveis',()=>{assert.match(preview(csv(header+s)).issues[0].error,/negativo/);assert.match(preview(csv(header+e.replace('05/01/2026','31/02/2026'))).issues[0].error,/data/)});
+test('reconcilia o saldo oficial e descreve discrepâncias',()=>{const p=preview(csv(header+e+s));const h='Medicamento;Lote;Local;Saldo\n';assert.deepEqual(compare(csv(h+'Exemplo;X01;Exploração de exemplo B;9'),p.accepted),[]);assert.equal(compare(csv(h+'Exemplo;X01;Exploração de exemplo B;10'),p.accepted)[0].want,10)});
+test('lê campos citados com separadores e rejeita CSV truncado',()=>{assert.deepEqual(csv('a;b\n"x;y";z'),[['a','b'],['x;y','z']]);assert.throws(()=>csv('a;b\n"x;y;z'),/aspas/)});
