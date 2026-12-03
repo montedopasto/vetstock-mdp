@@ -53,17 +53,17 @@ export function preview(rows, existing=[]){
     ids.set(norm(m.original),m);result.accepted.push(m);
   });
   const consolidated=[...existing,...result.accepted];
-  if(stock(consolidated).some(l=>l.qty<0))result.issues.push({line:'—',error:'O saldo final de pelo menos um lote ficaria negativo.'});
+  if(stock(consolidated).some(l=>l.qty<0))result.issues.push({line:'—',error:'O stock final de pelo menos um lote ficaria negativo.'});
   const expiries=new Map();
   for(const m of consolidated){const k=key(m.item,m.lot,m.site);if(expiries.has(k)&&expiries.get(k)!==m.expiry){result.issues.push({line:'—',error:'O mesmo lote e local têm datas de validade diferentes.'});break}expiries.set(k,m.expiry)}
   return result;
 }
 export function compare(rows,mov){
-  if(rows.length<2)throw Error('O CSV de saldos não tem linhas.');
-  const h=rows[0].map(norm), ix=[['medicamento','nome'],['lote'],['local','exploracao'],['saldo','quantidade']].map(a=>h.findIndex(x=>a.includes(x)));
-  if(ix.some(i=>i<0))throw Error('O CSV de saldos precisa de Medicamento, Lote, Local e Saldo.');
+  if(rows.length<2)throw Error('O CSV de stock não tem linhas.');
+  const h=rows[0].map(norm), ix=[['medicamento','nome'],['lote'],['local','exploracao'],['stock','saldo','quantidade']].map(a=>h.findIndex(x=>a.includes(x)));
+  if(ix.some(i=>i<0))throw Error('O CSV de stock precisa de Medicamento, Lote, Local e Stock.');
   const expected=new Map();
-  rows.slice(1).forEach((r,i)=>{const [item,lot,site,raw]=ix.map(j=>clean(r[j])); const q=Number(raw),k=key(item,lot,site);if(!item||!lot||!site||!raw||!Number.isSafeInteger(q)||q<0||expected.has(k))throw Error('Saldo inválido ou duplicado na linha '+(i+2)+'.');expected.set(k,{item,lot,site,q})});
+  rows.slice(1).forEach((r,i)=>{const [item,lot,site,raw]=ix.map(j=>clean(r[j])); const q=Number(raw),k=key(item,lot,site);if(!item||!lot||!site||!raw||!Number.isSafeInteger(q)||q<0||expected.has(k))throw Error('Stock inválido ou duplicado na linha '+(i+2)+'.');expected.set(k,{item,lot,site,q})});
   const actual=new Map(stock(mov).map(l=>[key(l.item,l.lot,l.site),l]));
   return [...new Set([...expected.keys(),...actual.keys()])].flatMap(k=>{const a=actual.get(k),e=expected.get(k),qty=a?.qty??0,want=e?.q??0;return qty===want?[]:[{...(e||a),qty,want}]});
 }
@@ -71,7 +71,7 @@ export const repoStock=(total,lotQty)=>total+lotQty;
 export function quickError(type,lot,qty,today,reason){
  if(!lot||!['entrada','saida'].includes(type))return 'Lote indisponível para este registo.';
  if(!Number.isSafeInteger(qty)||qty<1||qty>1000000)return 'Indique uma quantidade inteira superior a zero.';
- if(type==='saida'&&qty>lot.qty)return 'A quantidade é superior ao saldo do lote.';
+ if(type==='saida'&&qty>lot.qty)return 'A quantidade é superior ao stock do lote.';
  if(type==='saida'&&lot.expiry<today&&!['ajuste','devolucao','eliminacao'].includes(reason))return 'Lote caducado: indique um motivo administrativo.';
  return '';
 }
