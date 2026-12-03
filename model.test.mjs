@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {csv,preview,compare,stock} from './model.mjs';
+import {csv,preview,compare,stock,quickError,repoStock} from './model.mjs';
 const header='ID;Tipo;Medicamento;Lote;Local;Quantidade;Data;Validade;Fatura\n';
 const e='1;Entrada;Exemplo;X01;Exploração de exemplo B;12;05/01/2026;2027-01-05;F01\n';
 const s='2;Saída;Exemplo;X01;Exploração de exemplo B;3;06/01/2026;2027-01-05;\n';
@@ -10,3 +10,5 @@ test('log antigo sem lote, local, ID e validade é bloqueado',()=>{const p=previ
 test('não importa saldo negativo ou datas impossíveis',()=>{assert.match(preview(csv(header+s)).issues[0].error,/negativo/);assert.match(preview(csv(header+e.replace('05/01/2026','31/02/2026'))).issues[0].error,/data/)});
 test('reconcilia o saldo oficial e descreve discrepâncias',()=>{const p=preview(csv(header+e+s));const h='Medicamento;Lote;Local;Saldo\n';assert.deepEqual(compare(csv(h+'Exemplo;X01;Exploração de exemplo B;9'),p.accepted),[]);assert.equal(compare(csv(h+'Exemplo;X01;Exploração de exemplo B;10'),p.accepted)[0].want,10)});
 test('lê campos citados com separadores e rejeita CSV truncado',()=>{assert.deepEqual(csv('a;b\n"x;y";z'),[['a','b'],['x;y','z']]);assert.throws(()=>csv('a;b\n"x;y;z'),/aspas/)});
+test('saldo contabiliza lotes caducados',()=>{assert.equal([0,5,12].reduce(repoStock),17)});
+test('saída caducada requer motivo administrativo, mas mantém saldo',()=>{const l={qty:12,expiry:'2025-01-05'};assert.equal(quickError('saida',l,2,'2026-01-05','devolucao'),'');assert.match(quickError('saida',l,2,'2026-01-05',''),/administrativo/);assert.match(quickError('saida',l,13,'2026-01-05','ajuste'),/superior/);assert.equal(quickError('entrada',l,1,'2026-01-05',''),'')});

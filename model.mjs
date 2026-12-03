@@ -67,3 +67,11 @@ export function compare(rows,mov){
   const actual=new Map(stock(mov).map(l=>[key(l.item,l.lot,l.site),l]));
   return [...new Set([...expected.keys(),...actual.keys()])].flatMap(k=>{const a=actual.get(k),e=expected.get(k),qty=a?.qty??0,want=e?.q??0;return qty===want?[]:[{...(e||a),qty,want}]});
 }
+export const repoStock=(total,lotQty)=>total+lotQty;
+export function quickError(type,lot,qty,today,reason){
+ if(!lot||!['entrada','saida'].includes(type))return 'Lote indisponível para este registo.';
+ if(!Number.isSafeInteger(qty)||qty<1||qty>1000000)return 'Indique uma quantidade inteira superior a zero.';
+ if(type==='saida'&&qty>lot.qty)return 'A quantidade é superior ao saldo do lote.';
+ if(type==='saida'&&lot.expiry<today&&!['ajuste','devolucao','eliminacao'].includes(reason))return 'Lote caducado: indique um motivo administrativo.';
+ return '';
+}
