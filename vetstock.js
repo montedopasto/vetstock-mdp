@@ -10,8 +10,8 @@ let data=null, token='', tab='stock', query='', invoice='', busy=false, action=n
 function status(text='',bad=false){$('#status').textContent=text;$('#status').className=bad?'bad':'';}
 async function rpc(op,...args){
  let response;
- try{response=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({version:1,op,args})});}
- catch{throw Error('Não foi possível ligar ao VetStock.');}
+ try{response=await fetch(API,{method:'POST',credentials:'omit',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({version:1,op,args})});}
+ catch(err){throw Error(err.name==='TimeoutError'?'O VetStock demorou a responder. Tenta novamente.':'Não foi possível ligar ao VetStock.');}
  if(!response.ok)throw Error('O VetStock não respondeu. Tenta novamente.');
  let r;try{r=await response.json();}catch{throw Error('O VetStock não respondeu. Tenta novamente.');}
  if(!r.ok)throw Error(r.error||'Não foi possível concluir o pedido.');
