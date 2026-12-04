@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>VetStock | Monte do Pasto</title>
-  <link rel="stylesheet" href="vetstock.css?v=workflow-20261204">
+  <link rel="stylesheet" href="vetstock.css?v=interface-20261204">
 </head>
 <body>
   <header class="masthead">
@@ -16,23 +16,31 @@
         </span>
         <div><small>MONTE DO PASTO</small><h1>VetStock</h1></div>
       </div>
-      <div class="session"><p id="who"></p><button id="logout" type="button" class="secondary" hidden>Sair</button></div>
+      <div class="session"><span class="warehouse" aria-label="Armazém único">Armazém único</span><p id="who"></p><button id="logout" type="button" class="secondary" hidden>Sair</button></div>
     </div>
   </header>
   <div id="appLayout" class="app-layout">
     <nav id="nav" aria-label="Navegação do VetStock" hidden></nav>
     <main class="workspace">
       <div id="sectionIntro" class="section-intro" hidden>
-        <h2 id="sectionName" tabindex="-1"></h2>
-        <p id="sectionHelp"></p>
+        <div><p id="sectionGroup" class="eyebrow"></p><h2 id="sectionName" tabindex="-1"></h2><p id="sectionHelp"></p></div>
+        <div id="sectionActions" class="section-actions" hidden></div>
       </div>
-      <p id="status" role="status" aria-live="polite">A carregar…</p>
-      <section id="view" class="card" aria-label="Área de trabalho"></section>
+      <aside id="loginBrand" class="login-brand" hidden>
+        <p class="eyebrow">MONTE DO PASTO</p>
+        <h2>Controlo de<br>medicamentos</h2>
+        <p>Stock, validades e movimentos num só lugar.</p>
+        <div class="login-decoration" aria-hidden="true"></div>
+      </aside>
+      <div class="workspace-content">
+        <p id="status" role="status" aria-live="polite">A carregar…</p>
+        <section id="view" aria-label="Área de trabalho"></section>
+      </div>
     </main>
   </div>
-  <script src="vetstock-insights.js?v=workflow-20261204" defer></script>
-  <script src="vetstock-invoice.js?v=workflow-20261204" defer></script>
-  <script src="vetstock-workflow.js?v=workflow-20261204" defer></script>
-  <script src="vetstock.js?v=workflow-20261204" defer></script>
+  <script src="vetstock-insights.js?v=interface-20261204" defer></script>
+  <script src="vetstock-invoice.js?v=interface-20261204" defer></script>
+  <script src="vetstock-workflow.js?v=interface-20261204" defer></script>
+  <script src="vetstock.js?v=interface-20261204" defer></script>
 </body>
 </html>

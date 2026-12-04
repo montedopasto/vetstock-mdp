@@ -44,6 +44,7 @@ function purchaseView(){
 }
 function expiryView(){
  const a=VetInsights.expiry(data.items,{today:todayVet()}).filter(x=>fold(x.item.name+' '+x.item.lot).includes(fold(query)));
+ $('#resultsCount').textContent=a.length===1?'1 alerta':a.length+' alertas';
  const cad=a.filter(x=>x.category==='expired').length;
  const soon=a.filter(x=>x.category==='critical'||x.category==='soon').length;
  const unknown=a.filter(x=>x.category==='unknown').length;
@@ -81,10 +82,10 @@ function invoiceImportPanel(){
    }).join(''):'<p>Não foram identificadas linhas de medicamentos. Confere o texto ou regista as entradas manualmente.</p>')+
    '<p><small>Se o lote ainda não existe, cria-o em Stock e volta à fatura. O rascunho fica nesta sessão até saíres da app.</small></p></div>';
  }
- return '<details id="invoiceAssist"'+(invoiceAssist?' open':'')+'><summary>Ler fatura em PDF</summary><div class="invoice-import"><p>A leitura é feita no teu dispositivo. O PDF não é enviado nem anexado automaticamente.</p>'+
+ return '<section id="invoiceAssist" class="invoice-import card" aria-labelledby="invoiceAssistTitle"><h3 id="invoiceAssistTitle">Ler fatura em PDF</h3><p>A leitura é feita no teu dispositivo. O PDF não é enviado nem anexado automaticamente.</p>'+
  '<form id="invoicePdfForm" class="bar"><label>Fatura em PDF<input name="pdf" type="file" accept=".pdf,application/pdf" required></label><button>Ler PDF</button></form>'+
- '<details class="paste-invoice"><summary>Colar ou corrigir texto da fatura</summary><form id="invoiceTextForm"><label>Texto da fatura<textarea name="text" rows="5" maxlength="160000" placeholder="Cola o texto, incluindo as linhas dos medicamentos." required>'+e(invoiceText)+'</textarea></label><button>Analisar texto</button></form></details>'+
- summary+'</div></details>';
+ '<div class="paste-invoice"><button type="button" class="secondary" data-action="invoice-text" aria-controls="invoiceTextBox" aria-expanded="false">Colar ou corrigir texto</button><div id="invoiceTextBox" hidden><form id="invoiceTextForm"><label>Texto da fatura<textarea name="text" rows="5" maxlength="160000" placeholder="Cola o texto, incluindo as linhas dos medicamentos." required>'+e(invoiceText)+'</textarea></label><button>Analisar texto</button></form></div></div>'+
+ summary+'</section>';
 }
 function readInvoiceText(text){
  invoiceText=String(text??'').slice(0,160000);
