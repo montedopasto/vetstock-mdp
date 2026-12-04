@@ -4,6 +4,32 @@ const $=s=>document.querySelector(s);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const modules={stock:'Stock',in:'Entradas',out:'Saídas',alerts:'Validades',move:'Movimentos',hist:'Histórico',inv:'Faturas',users:'Utilizadores'};
+const navigation=[
+ ['Operações',['stock','in','out','alerts']],
+ ['Registos',['move','hist','inv']],
+ ['Administração',['users']]
+];
+const moduleHelp={
+ stock:'Consulta e gere os medicamentos por lote.',
+ in:'Escolhe um lote e regista a quantidade recebida.',
+ out:'Escolhe um lote e regista a quantidade retirada.',
+ alerts:'Consulta os lotes com stock que precisam de atenção.',
+ move:'Consulta as entradas e saídas registadas.',
+ hist:'Consulta o histórico do armazém.',
+ inv:'Consulta e regista faturas.',
+ users:'Gere os perfis e o acesso à aplicação.'
+};
+const navIcons={stock:'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',in:'M4 13v6h16v-6 M12 3v11 M8 10l4 4 4-4',out:'M4 13v6h16v-6 M12 14V3 M8 7l4-4 4 4',alerts:'M12 3l10 17H2z M12 9v4 M12 17h.01',move:'M3 7h17m-4-4 4 4-4 4 M21 17H4m4-4-4 4 4 4',hist:'M3 12a9 9 0 1 0 3-7 M3 4v5h5 M12 7v5l3 2',inv:'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6',users:'M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M17 14a4 4 0 0 1 4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a3 3 0 0 1 0 6'};
+function drawNavigation(){
+ const item=id=>'<button type="button" class="nav-link" data-tab="'+id+'"'+(id===tab?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+navIcons[id]+'"/></svg><span>'+modules[id]+'</span></button>';
+ const group=([label,ids],primary=false)=>{
+  const allowed=ids.filter(id=>id!=='users'||data.admin);
+  return allowed.length?'<div class="nav-group'+(primary?' nav-primary':'')+'"><p class="nav-label">'+label+'</p><div class="nav-links">'+allowed.map(item).join('')+'</div></div>':'';
+ };
+ $('#nav').innerHTML=group(navigation[0],true)+'<button type="button" id="moreMenu" class="nav-more" aria-expanded="false" aria-controls="extraMenu"><span>Mais opções</span><span class="nav-chevron" aria-hidden="true">⌄</span></button><div id="extraMenu" class="nav-extra">'+navigation.slice(1).map(g=>group(g)).join('')+'</div>';
+ $('#sectionName').textContent=modules[tab];
+ $('#sectionHelp').textContent=moduleHelp[tab];
+}
 const reasons=['Ajuste de inventário','Devolução','Recolha para eliminação'];
 const uncertain=['Caducado','Por confirmar','Confirmar dia'];
 let data=null, token='', tab='stock', query='', invoice='', busy=false, action=null, oldRequest=null;
@@ -20,12 +46,12 @@ async function rpc(op,...args){
 function field(label,name,value='',attr=''){return '<label>'+e(label)+'<input name="'+e(name)+'" value="'+e(value)+'" '+attr+'></label>';}
 function btn(label,act,key='',klass=''){return '<button type="button" data-action="'+e(act)+'" data-key="'+e(key)+'" class="'+e(klass)+'">'+e(label)+'</button>';}
 const pinAttr='type="password" inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9]{4}" required ';
-function login(){data=null;token='';tab='stock';action=null;query='';invoice='';oldRequest=null;$('#logout').hidden=true;$('#who').textContent='';$('#nav').innerHTML='';status('');
+function login(){data=null;token='';tab='stock';action=null;query='';invoice='';oldRequest=null;$('#logout').hidden=true;$('#who').textContent='';$('#nav').innerHTML='';$('#nav').hidden=true;$('#sectionIntro').hidden=true;$('#appLayout').classList.remove('signed-in');status('');
  $('#view').innerHTML='<h2>Iniciar sessão</h2><form id="loginForm" class="bar">'+field('Utilizador','username','','autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required')+field('PIN','pin','',pinAttr+'autocomplete="current-password"')+'<button>Entrar</button></form><p><a id="ownerLogin" rel="noreferrer">Entrar como administrador principal</a></p>';
  $('#ownerLogin').href=API+'?administrador=1'+(location.pathname.endsWith('teste-vetstock.html')?'&teste=1':'');
 }
 function table(headers,rows,actions){if(!rows.length)return '<p>Sem registos para apresentar.</p>';return '<div class="scroll"><table><thead><tr>'+[...headers,...(actions?['Ações']:[])].map(h=>'<th scope="col">'+e(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>'<td>'+e(v)+'</td>').join('')+(actions?'<td>'+actions(i)+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';}
-function render(){if(!data)return;$('#who').textContent='Armazém único · '+data.name+' · '+(data.admin?'Administrador':'Veterinário');$('#logout').hidden=false;$('#nav').innerHTML=Object.entries(modules).filter(([id])=>id!=='users'||data.admin).map(([id,l])=>'<button type="button" data-tab="'+id+'" aria-pressed="'+(id===tab)+'">'+l+'</button>').join('');
+function render(){if(!data)return;$('#who').textContent='Armazém único · '+data.name+' · '+(data.admin?'Administrador':'Veterinário');$('#logout').hidden=false;$('#nav').hidden=false;$('#sectionIntro').hidden=false;$('#appLayout').classList.add('signed-in');drawNavigation();
  if(tab==='users'){users();return;}
  if(['move','hist','inv'].includes(tab)){listing();return;}
  $('#view').innerHTML=(tab==='stock'?'<details><summary>Novo medicamento / lote</summary>'+medicineForm()+'</details>':'')+'<div id="panel" class="card"></div><div class="bar">'+field('Pesquisar medicamento ou lote','q',query,'id="q" type="search"')+(tab==='in'?field('Fatura (opcional)','invoice',invoice,'id="invoice" maxlength="80"'):'')+'</div><div id="results"></div>';panel();results();}
@@ -41,7 +67,7 @@ function listing(){const kind=tab, a=kind==='move'?data.move:kind==='hist'?data.
 const isManaged=r=>/^[a-z][a-z0-9._-]{2,31}$/.test(r[0])&&(data.isOwner||r[2]!=='Administrador');
 function users(){
  const list=data.users.filter(r=>r[3]!=='Eliminado');
- $('#view').innerHTML='<h2>Utilizadores</h2><form id="usersForm" class="bar">'+field('Nome','name','','required maxlength="100"')+field('Utilizador','username','','required minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')+'<label>Perfil<select name="profile" required><option value="">Escolher perfil</option><option>Veterinário</option>'+(data.isOwner?'<option>Administrador</option>':'')+'</select></label>'+field('PIN (4 algarismos)','pin','',pinAttr+'autocomplete="new-password"')+'<button>Criar utilizador</button></form><div id="panel" class="card"></div>'+table(['Utilizador','Nome','Perfil','Estado'],list,i=>{const r=list[i];if(!isManaged(r))return '<small>Conta protegida</small>';return (r[3]==='Ativo'?btn('Repor PIN','user-reset',r[0],'secondary'):'')+btn('Eliminar utilizador','user-delete',r[0],'danger');});panel();}
+ $('#view').innerHTML='<form id="usersForm" class="bar">'+field('Nome','name','','required maxlength="100"')+field('Utilizador','username','','required minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')+'<label>Perfil<select name="profile" required><option value="">Escolher perfil</option><option>Veterinário</option>'+(data.isOwner?'<option>Administrador</option>':'')+'</select></label>'+field('PIN (4 algarismos)','pin','',pinAttr+'autocomplete="new-password"')+'<button>Criar utilizador</button></form><div id="panel" class="card"></div>'+table(['Utilizador','Nome','Perfil','Estado'],list,i=>{const r=list[i];if(!isManaged(r))return '<small>Conta protegida</small>';return (r[3]==='Ativo'?btn('Repor PIN','user-reset',r[0],'secondary'):'')+btn('Eliminar utilizador','user-delete',r[0],'danger');});panel();}
 function panel(){const p=$('#panel');if(!p||!action)return;const {cmd,key}=action;
  if(cmd==='med-edit'){const x=data.items.find(y=>y.id===key);if(x)p.innerHTML='<h3>Editar medicamento</h3>'+medicineForm(x)+btn('Cancelar','cancel','','secondary');}
  if(cmd==='inv-edit'){const i=Number(key);if(data.invoices[i])p.innerHTML='<h3>Editar fatura</h3>'+invoiceForm(data.ids.inv[i],data.invoices[i])+btn('Cancelar','cancel','','secondary');}
@@ -51,7 +77,16 @@ function panel(){const p=$('#panel');if(!p||!action)return;const {cmd,key}=actio
 }
 async function change(op,p,msg){if(busy)return;busy=true;const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);status('A guardar…');try{const r=await rpc('vetChange',token,op,p);data=r.data;action=null;oldRequest=null;render();status(msg);}catch(err){buttons.forEach(b=>b.disabled=false);status(err.message,true);}finally{busy=false;}}
 $('#logout').onclick=()=>{const old=token;login();if(old)rpc('vetPinLogout',old).catch(()=>{});};
-$('#nav').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(!b||busy)return;tab=b.dataset.tab;action=null;render();};
+$('#nav').onclick=ev=>{
+ if(busy)return;
+ const more=ev.target.closest('#moreMenu');
+ if(more){const open=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',String(open));$('#extraMenu').classList.toggle('is-open',open);return;}
+ const b=ev.target.closest('[data-tab]');
+ if(!b)return;
+ if(tab!==b.dataset.tab){tab=b.dataset.tab;action=null;status('');render();}
+ else if($('#moreMenu').getAttribute('aria-expanded')==='true'){$('#moreMenu').setAttribute('aria-expanded','false');$('#extraMenu').classList.remove('is-open');}
+ $('#sectionName').focus();
+};
 $('#view').oninput=ev=>{if(ev.target.id==='q'){query=ev.target.value;results();}if(ev.target.id==='invoice')invoice=ev.target.value;};
 $('#view').onclick=ev=>{const b=ev.target.closest('button');if(!b||busy)return;
  if(b.dataset.step){const f=b.form.elements.qty;f.value=Math.min(Number(f.max),Math.max(0,Number(f.value)+Number(b.dataset.step)));return;}
