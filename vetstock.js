@@ -50,6 +50,27 @@ async function rpc(op,...args){
  if(!r.ok)throw Error(r.error||'Não foi possível concluir o pedido.');
  return r.value;
 }
+function expiryParts(value){
+ const raw=String(value??'').trim();
+ let m,y,month,day;
+ if((m=raw.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))){[,y,month,day]=m;}
+ else if((m=raw.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/))){[,day,month,y]=m;}
+ else if((m=raw.match(/^(\d{2})[-/](\d{4})$/))){[,month,y]=m;}
+ else return null;
+ if(+y<1900||+month<1||+month>12||day&&(+day<1||+day>new Date(Date.UTC(+y,+month,0)).getUTCDate()))return null;
+ return {y,month,day};
+}
+function expiryDisplay(value,fallback='Por confirmar'){
+ const p=expiryParts(value);
+ return p?(p.day?p.day+'-':'')+p.month+'-'+p.y:fallback;
+}
+function expiryStorageInput(value,allowMonth){
+ const raw=String(value??'').trim();
+ if(!raw)return '';
+ if(!/^\d{2}-\d{2}-\d{4}$/.test(raw)&&!(allowMonth&&/^\d{2}-\d{4}$/.test(raw)))return null;
+ const x=expiryParts(raw);
+ return x?x.y+'-'+x.month+(x.day?'-'+x.day:''):null;
+}
 function field(label,name,value='',attr=''){return '<label>'+e(label)+'<input name="'+e(name)+'" value="'+e(value)+'" '+attr+'></label>';}
 function btn(label,act,key='',klass=''){return '<button type="button" data-action="'+e(act)+'" data-key="'+e(key)+'" class="'+e(klass)+'">'+e(label)+'</button>';}
 const pinAttr='type="password" inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9]{4}" required ';
@@ -87,13 +108,13 @@ function results(){const node=$('#results');if(!node)return;let a=data.items.fil
  if(tab==='in'&&invoicePending)a=data.items.filter(x=>String(x.id)===invoicePending.id);
  if(tab==='stock'){
   $('#resultsCount').textContent=a.length===1?'1 lote':a.length+' lotes';
-  node.innerHTML=table(['Medicamento','Lote','Validade','Stock','Estado'],a.map(x=>[x.name,x.lot,x.expiry||'Por confirmar',x.stock===null?'Por confirmar':x.stock,x.review?'Stock negativo por confirmar':x.status]),i=>btn('Editar','med-edit',a[i].id,'table-edit')+(data.admin&&a[i].stock===0&&!a[i].review?btn('Arquivar','remove',a[i].id,'table-archive'):''),{inventory:true,empty:query?'Nenhum lote encontrado.':'Ainda não há lotes registados.'});return;
+  node.innerHTML=table(['Medicamento','Lote','Validade','Stock','Estado'],a.map(x=>[x.name,x.lot,expiryDisplay(x.expiry),x.stock===null?'Por confirmar':x.stock,x.review?'Stock negativo por confirmar':x.status]),i=>btn('Editar','med-edit',a[i].id,'table-edit')+(data.admin&&a[i].stock===0&&!a[i].review?btn('Arquivar','remove',a[i].id,'table-archive'):''),{inventory:true,empty:query?'Nenhum lote encontrado.':'Ainda não há lotes registados.'});return;
  }
  const out=tab==='out';if(out)a=a.filter(x=>x.stock>0||x.review);
  $('#resultsCount').textContent=a.length===1?'1 lote':a.length+' lotes';
  node.innerHTML=a.length?a.map(x=>{const off=x.review||x.stock===null, why=out&&uncertain.includes(x.status);
- return '<form class="row moveForm" data-key="'+e(x.id)+'"><div class="info"><strong>'+e(x.name)+'</strong><span class="lot-meta">Lote '+e(x.lot)+' <span aria-hidden="true">·</span> Val. '+e(x.expiry||'Por confirmar')+'</span>'+badge(x.review?'Stock negativo por confirmar':x.status)+'</div><div class="move-stock"><strong>'+e(x.stock??'—')+'</strong><small>Stock</small></div><div class="steps"><button type="button" data-step="-1" aria-label="Diminuir quantidade" '+(off?'disabled':'')+'>−</button><input name="qty" aria-label="Quantidade" type="number" value="'+(tab==='in'&&invoicePending?.id===String(x.id)?invoicePending.qty:0)+'" min="1" max="'+(out?Math.max(1,x.stock):1000000)+'" step="1" required '+(off?'disabled':'')+'><button type="button" data-step="1" aria-label="Aumentar quantidade" '+(off?'disabled':'')+'>+</button></div><button '+(off?'disabled':'')+'>Registar</button>'+(why&&!off?'<label class="why">Motivo administrativo<select name="reason" required><option value="">Selecionar</option>'+reasons.map(r=>'<option>'+e(r)+'</option>').join('')+'</select></label>':'')+'</form>';}).join(''):emptyView('Nenhum lote encontrado.','Experimenta outro medicamento ou lote.');}
-function medicineForm(x={}){return '<form class="bar medForm" data-key="'+e(x.id)+'">'+field('Medicamento','name',x.name,'required maxlength="180"')+field('Lote','lot',x.lot,'required maxlength="100"')+field('Validade (AAAA-MM-DD ou AAAA-MM)','expiry',x.expiry,'maxlength="10"')+'<button>Guardar medicamento</button></form>';}
+ return '<form class="row moveForm" data-key="'+e(x.id)+'"><div class="info"><strong>'+e(x.name)+'</strong><span class="lot-meta">Lote '+e(x.lot)+' <span aria-hidden="true">·</span> Val. '+e(expiryDisplay(x.expiry))+'</span>'+badge(x.review?'Stock negativo por confirmar':x.status)+'</div><div class="move-stock"><strong>'+e(x.stock??'—')+'</strong><small>Stock</small></div><div class="steps"><button type="button" data-step="-1" aria-label="Diminuir quantidade" '+(off?'disabled':'')+'>−</button><input name="qty" aria-label="Quantidade" type="number" value="'+(tab==='in'&&invoicePending?.id===String(x.id)?invoicePending.qty:0)+'" min="1" max="'+(out?Math.max(1,x.stock):1000000)+'" step="1" required '+(off?'disabled':'')+'><button type="button" data-step="1" aria-label="Aumentar quantidade" '+(off?'disabled':'')+'>+</button></div><button '+(off?'disabled':'')+'>Registar</button>'+(why&&!off?'<label class="why">Motivo administrativo<select name="reason" required><option value="">Selecionar</option>'+reasons.map(r=>'<option>'+e(r)+'</option>').join('')+'</select></label>':'')+'</form>';}).join(''):emptyView('Nenhum lote encontrado.','Experimenta outro medicamento ou lote.');}
+function medicineForm(x={}){return '<form class="bar medForm" data-key="'+e(x.id)+'">'+field('Medicamento','name',x.name,'required maxlength="180"')+field('Lote','lot',x.lot,'required maxlength="100"')+field('Validade (DD-MM-AAAA)','expiry',expiryDisplay(x.expiry,''),'placeholder="DD-MM-AAAA" maxlength="10"')+'<button>Guardar medicamento</button></form>';}
 function invoiceForm(k='',x=[]){return '<form class="bar invForm" data-key="'+e(k)+'">'+field('Número de fatura','number',x[1],'required maxlength="100"')+field('Data','date',x[0],'required type="date"')+field('Fornecedor','supplier',x[2],'required maxlength="180"')+field('Total (€)','total',x[3],'required inputmode="decimal"')+'<button>Guardar fatura</button></form>';}
 function listing(){const kind=tab, a=kind==='move'?data.move:kind==='hist'?data.historic:data.invoices;const heads=kind==='inv'?['Data','Fatura','Fornecedor','Total (€)','Estado']:['Data','Tipo','Medicamento','Lote','Quantidade','Fatura','Nota'];$('#view').innerHTML=(kind==='inv'&&invoiceAssist?invoiceImportPanel():'')+'<div id="panel" class="card"></div>'+table(heads,a,(kind==='inv'||data.admin)?(i=>(kind==='inv'?btn('Editar','inv-edit',i):'')+(data.admin?btn(kind==='move'?'Anular':'Eliminar','remove',data.ids[kind][i],'secondary'):'')):null);panel();}
 const isManaged=r=>/^[a-z][a-z0-9._-]{2,31}$/.test(r[0])&&(data.isOwner||r[2]!=='Administrador');
@@ -146,7 +167,13 @@ $('#view').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const f=ev.tar
  if(f.id==='resetForm'){f.elements.pin.value='';return change('invite',{username:key,pin:p.pin,action:'reset'},'PIN reposto. As sessões anteriores terminaram.');}
  if(f.id==='deleteUserForm')return change('invite',{username:key,action:'delete'},'Utilizador eliminado. O histórico foi preservado.');
  if(f.id==='removeForm')return change('delete',{kind:tab,id:key,reason:p.reason},'Registo retirado. O original foi preservado para auditoria.');
- if(f.classList.contains('medForm'))return change('medicine',{...p,id:key},'Medicamento guardado.');
+ if(f.classList.contains('medForm')){
+  const saved=data.items.find(x=>String(x.id)===key);
+  const old=expiryParts(saved?.expiry);
+  const expiry=expiryStorageInput(p.expiry,!!old&&!old.day&&expiryDisplay(saved.expiry)===String(p.expiry??'').trim());
+  if(expiry===null){status('Indica uma validade válida no formato DD-MM-AAAA.',true);f.elements.expiry.focus();return;}
+  return change('medicine',{...p,expiry,id:key},'Medicamento guardado.');
+ }
  if(f.classList.contains('invForm')){const draftForm=!!f.closest('.invoice-review');return change('invoice',{...p,id:key},'Fatura guardada.',draftForm?()=>{if(invoiceDraft)invoiceDraft.header={number:p.number,date:p.date,supplier:p.supplier,total:p.total};}:null);}
  if(f.classList.contains('moveForm')){const qty=Number(p.qty);if(!Number.isSafeInteger(qty)||qty<1)return;const record={type:tab==='in'?'Entrada':'Saída',id:key,qty,invoice:tab==='in'?invoice.trim():'',reason:p.reason||''};const sig=JSON.stringify(record);if(!oldRequest||oldRequest.sig!==sig)oldRequest={sig,token:'MOV-'+crypto.randomUUID()};const prepared=tab==='in'&&invoicePending?.id===String(key)?invoicePending:null;return change('move',{...record,token:oldRequest.token},record.type+' registada.',prepared?()=>{if(invoiceDraft?.rows[prepared.index])invoiceDraft.rows[prepared.index].added=true;invoicePending=null;invoice='';tab='inv';}:null);}
 };

@@ -49,7 +49,7 @@ function expiryView(){
  const soon=a.filter(x=>x.category==='critical'||x.category==='soon').length;
  const unknown=a.filter(x=>x.category==='unknown').length;
  $('#results').innerHTML='<div class="insight-stats">'+insightSummary('Caducados',cad,'Lotes com stock')+insightSummary('Até 30 dias',soon,'Lotes a rever primeiro')+insightSummary('Por confirmar',unknown,'Validade não confirmada')+'</div><p class="insight-note">Os alertas priorizam a proximidade da validade e a quantidade em stock. Os lotes caducados continuam no total físico.</p>'+
- table(['Prioridade','Medicamento','Lote','Validade','Stock','Dias até à validade'],a.map(({item,days,category})=>[({expired:'Caducado',critical:'Até 14 dias',soon:'15 a 30 dias',unknown:'Por confirmar',watch:'31 a 90 dias'})[category],item.name,item.lot,item.expiry||'Por confirmar',item.stock,days===null?(category==='expired'?'Caducado':'Por confirmar'):days<0?'Caducou há '+fmtCount(-days)+' d':days===0?'Hoje':fmtCount(days)+' d']));
+ table(['Prioridade','Medicamento','Lote','Validade','Stock','Dias até à validade'],a.map(({item,days,category})=>[({expired:'Caducado',critical:'Até 14 dias',soon:'15 a 30 dias',unknown:'Por confirmar',watch:'31 a 90 dias'})[category],item.name,item.lot,expiryDisplay(item.expiry),item.stock,days===null?(category==='expired'?'Caducado':'Por confirmar'):days<0?'Caducou há '+fmtCount(-days)+' d':days===0?'Hoje':fmtCount(days)+' d']));
 }
 function anomalyView(){
  const all=VetInsights.anomalies(data.items,vetAnalyticsRows(),{today:todayVet()});
@@ -74,8 +74,8 @@ function invoiceImportPanel(){
    (d.rows.length?d.rows.map((r,i)=>{
     const label='Linha '+(i+1), picked=String(r.selected??r.matchId??'');
     const choices=data.items.filter(x=>x.id!=null&&!x.review&&x.stock!==null);
-    const opts=choices.map(x=>'<option value="'+e(x.id)+'"'+(String(x.id)===picked?' selected':'')+'>'+e(x.name+' · '+x.lot+' · '+(x.expiry||'Validade por confirmar'))+'</option>').join('');
-    return '<form class="invoice-line" data-key="'+i+'"><div class="invoice-line-copy"><small>'+e(label)+'</small><strong>'+e(r.medicine||'Medicamento por confirmar')+'</strong><span>'+e(r.source||'')+'</span><small>'+e(['Lote: '+(r.lot||'não indicado'),'Validade: '+(r.expiry||'não indicada')].join(' · '))+'</small>'+
+    const opts=choices.map(x=>'<option value="'+e(x.id)+'"'+(String(x.id)===picked?' selected':'')+'>'+e(x.name+' · '+x.lot+' · '+expiryDisplay(x.expiry,'Validade por confirmar'))+'</option>').join('');
+    return '<form class="invoice-line" data-key="'+i+'"><div class="invoice-line-copy"><small>'+e(label)+'</small><strong>'+e(r.medicine||'Medicamento por confirmar')+'</strong><span>'+e(r.source||'')+'</span><small>'+e(['Lote: '+(r.lot||'não indicado'),'Validade: '+expiryDisplay(r.expiry,'não indicada')].join(' · '))+'</small>'+
       ((r.issues||[]).length?'<small class="bad">'+e(r.issues.join(' · '))+'</small>':'')+'</div>'+
       (r.added?'<p class="invoice-done">Entrada registada</p>':'<label>Lote no VetStock<select name="lotId" required><option value="">Escolher medicamento e lote</option>'+opts+'</select></label>'+
       field('Qtd.','qty',r.confirmedQty??r.qty??'','type="number" min="1" max="1000000" step="1" required')+'<button>Preparar entrada</button>')+'</form>';
