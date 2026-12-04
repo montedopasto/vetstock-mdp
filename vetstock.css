@@ -56,3 +56,25 @@ main.workspace{width:100%;min-width:0;max-width:none;margin:0;padding:0}
  .session p{font-size:.69rem;line-height:1.25}
  .session button{padding-inline:7px;font-size:.82rem}
 }
+
+/* Compartimentos de análise e conferência de faturas */
+.insight-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:0 0 12px}
+.insight-stat{display:grid;gap:3px;padding:13px;border:1px solid #d5e6db;background:#f2f8f3;border-radius:11px;color:#23483a}
+.insight-stat strong{font-size:clamp(1.3rem,3vw,2rem);line-height:1.18}
+.insight-stat span{font-size:.77rem;color:#476156}
+.insight-stat small{font-weight:750}
+.insight-note{display:block;background:#f2f8f3;border-left:3px solid #97c5a8;padding:9px 12px;margin:0 0 13px;color:#304c40;border-radius:0 8px 8px 0}
+#invoiceAssist{margin:12px 0;padding:12px;border:1px solid #dbe7df;border-radius:10px}
+.invoice-import{font-size:.96rem}
+.invoice-import textarea{font:inherit;width:100%;margin-bottom:8px;resize:vertical;border:1px solid #aac3b2;border-radius:8px;padding:8px}
+.paste-invoice form{margin-top:8px}
+.invoice-review{margin-top:15px}
+.warning-list{border-left:3px solid #dbad64;padding:8px 10px 8px 28px;background:#fff7e8;border-radius:5px}
+.invoice-line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(70px,.22fr) auto;align-items:end;gap:10px;padding:10px 0;border-top:1px solid #dbe7df}
+.invoice-line-copy{display:grid;gap:3px;overflow-wrap:anywhere;align-self:start}
+.invoice-line-copy span{font-size:.81rem;color:#476156}
+.invoice-line select{width:100%;min-width:0}
+.invoice-done{color:#195744;font-size:.88rem;font-weight:650}
+.invoice-entry-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.invoice-entry-note button{margin-left:auto}
+@media(max-width:700px){.invoice-line{grid-template-columns:minmax(0,1fr) minmax(72px,.27fr)}.invoice-line-copy{grid-column:1/-1}.invoice-line button{grid-column:1/-1}.insight-note{font-size:.88rem}}

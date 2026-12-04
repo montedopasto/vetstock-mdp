@@ -13,3 +13,10 @@ Em *Importar histórico*, descarregar os modelos e testar primeiro apenas com da
 Para uma migração, use uma exportação com IDs originais e confirme a correspondência entre catálogo, movimentos, documentos, lotes, validades e locais. Não preencha lacunas por estimativa.
 
 Antes da migração real: criar ambiente privado com autenticação corporativa, permissões e base de dados; proteger cópias e anexos; verificar intervalos de datas, totais, integridade das referências e níveis de stock; fazer ensaio, validar com a equipa e só depois efetuar a transição. O código pode ir para GitHub; exportações, anexos, credenciais e dados reais não.
+
+### Planeamento e faturas
+
+- **Compras**: o stock físico inclui o caducado. As sugestões usam só stock em validade confirmada, com mínimos partilhados configurados pelo administrador. As estimativas dependem de registos suficientes de consumo (saídas administrativas não contam).
+- **Validades** e **Revisão** são vistas de conferência; não corrigem nem registam movimentos.
+- **Faturas → Ler fatura em PDF** extrai texto localmente para um rascunho. É preciso confirmar a fatura e, separadamente, cada entrada. Um PDF que seja apenas imagem requer texto obtido por OCR ou preenchimento manual. Não há envio automático do ficheiro.
+- Leitor PDF.js 6.5.438, distribuição legacy, Apache-2.0: [licença](vendor/pdfjs/LICENSE). Os módulos são servidos comprimidos e abertos localmente só quando necessários. [Versão oficial](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438).
